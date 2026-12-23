@@ -107,7 +107,7 @@ func (s *InputContentSource) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// InputContent represents a multimodal content fragment in a user message.
+// InputContent represents a multimodal content fragment in a user or tool message.
 type InputContent struct {
 	// Type is the discriminator for the content fragment.
 	Type string `json:"type"`

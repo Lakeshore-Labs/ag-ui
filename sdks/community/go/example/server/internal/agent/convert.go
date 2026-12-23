@@ -45,8 +45,8 @@ func toEinoMessages(in []aguitypes.Message, provider string) []*schema.Message {
 				ToolCalls: toEinoToolCalls(m.ToolCalls),
 			})
 		case aguitypes.RoleTool:
-			content, _ := m.ContentString()
-			out = append(out, schema.ToolMessage(content, m.ToolCallID))
+			// Kept even without text: the model needs an answer to every tool call.
+			out = append(out, schema.ToolMessage(messageText(m), m.ToolCallID))
 		}
 	}
 	return out

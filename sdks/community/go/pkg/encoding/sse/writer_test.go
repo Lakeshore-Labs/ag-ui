@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/ag-ui-protocol/ag-ui/sdks/community/go/pkg/core/events"
+	"github.com/ag-ui-protocol/ag-ui/sdks/community/go/pkg/core/types"
+	"github.com/stretchr/testify/require"
 )
 
 type mockEvent struct {
@@ -704,4 +706,31 @@ func TestCreateSSEFrame(t *testing.T) {
 
 func ptr[T any](v T) *T {
 	return &v
+}
+
+func TestSSEWriter_WriteEvent_ToolMessageContentParts(t *testing.T) {
+	parts := []types.InputContent{
+		{Type: types.InputContentTypeText, Text: "shot"},
+		{Type: types.InputContentTypeImage, Source: &types.InputContentSource{
+			Type: types.InputContentSourceTypeData, Value: "AAAA", MimeType: "image/png",
+		}},
+	}
+	event := events.NewMessagesSnapshotEvent([]events.Message{
+		{ID: "1", Role: types.RoleTool, ToolCallID: "c", Content: parts},
+	})
+
+	var buf bytes.Buffer
+	require.NoError(t, NewSSEWriter().WriteEvent(context.Background(), &buf, event))
+
+	_, data, found := strings.Cut(buf.String(), "data: ")
+	require.True(t, found)
+	decoded, err := events.EventFromJSON([]byte(strings.TrimSpace(data)))
+	require.NoError(t, err)
+	snapshot, ok := decoded.(*events.MessagesSnapshotEvent)
+	require.True(t, ok)
+	require.NoError(t, snapshot.Validate())
+	require.Len(t, snapshot.Messages, 1)
+	got, ok := snapshot.Messages[0].ContentInputContents()
+	require.True(t, ok)
+	require.Equal(t, parts, got)
 }

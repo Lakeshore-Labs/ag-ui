@@ -170,6 +170,43 @@ func TestValidateMessage_ToolRequiresToolCallIDAndStringContent(t *testing.T) {
 	assert.Error(t, validateMessage(msg))
 }
 
+func TestValidateMessage_ToolAllowsTextOrMultimodal(t *testing.T) {
+	msg := Message{
+		ID:         "msg-1",
+		Role:       "tool",
+		ToolCallID: "tool-1",
+		Content: []coretypes.InputContent{
+			{Type: coretypes.InputContentTypeText, Text: "shot"},
+			{Type: coretypes.InputContentTypeImage, Source: &coretypes.InputContentSource{
+				Type: coretypes.InputContentSourceTypeData, Value: "AAAA", MimeType: "image/png",
+			}},
+		},
+	}
+	assert.NoError(t, validateMessage(msg))
+
+	msg.ToolCallID = ""
+	assert.EqualError(t, validateMessage(msg), "toolCallId field is required for tool messages")
+}
+
+func TestValidateMessage_ToolRejectsInvalidContent(t *testing.T) {
+	for name, content := range map[string]any{
+		"missing":                nil,
+		"number":                 float64(1),
+		"object":                 map[string]any{"type": "text", "text": "hi"},
+		"array of non-parts":     []any{"hi"},
+		"binary without payload": []any{map[string]any{"type": "binary", "mimeType": "image/png"}},
+		"typed binary without payload": []coretypes.InputContent{
+			{Type: coretypes.InputContentTypeBinary, MimeType: "image/png"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			msg := Message{ID: "msg-1", Role: "tool", ToolCallID: "tool-1", Content: content}
+			assert.EqualError(t, validateMessage(msg),
+				"content field must be a string or input content array for tool messages")
+		})
+	}
+}
+
 func TestMessageMarshalJSON_IncludesOptionalFields_Assistant(t *testing.T) {
 	msg := Message{
 		ID:               "msg-1",
