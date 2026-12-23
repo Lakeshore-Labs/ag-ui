@@ -90,3 +90,27 @@ func TestJSONEncoderValidationAndBatchErrors(t *testing.T) {
 	})
 	require.Error(t, err)
 }
+
+func TestMessagesSnapshotToolContentRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	encoder := NewJSONEncoder(nil)
+	decoder := NewJSONDecoder(nil)
+
+	for name, content := range map[string]string{
+		"string": `"plain result"`,
+		"parts":  `[{"type":"text","text":"shot"},{"type":"image","source":{"type":"data","value":"AAAA","mimeType":"image/png"}}]`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			wire := `{"type":"MESSAGES_SNAPSHOT","messages":[{"id":"1","role":"tool","toolCallId":"c","content":` + content + `}]}`
+
+			event, err := decoder.Decode(ctx, []byte(wire))
+			require.NoError(t, err)
+			data, err := encoder.Encode(ctx, event)
+			require.NoError(t, err)
+			require.JSONEq(t, wire, string(data))
+		})
+	}
+
+	_, err := decoder.Decode(ctx, []byte(`{"type":"MESSAGES_SNAPSHOT","messages":[{"id":"1","role":"tool","toolCallId":"c","content":{"text":"shot"}}]}`))
+	require.Error(t, err)
+}

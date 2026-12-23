@@ -205,7 +205,9 @@ func validateMessage(msg Message) error {
 		return fmt.Errorf("content field must be a string or input content array for user messages")
 	case coretypes.RoleTool:
 		if _, ok := msg.ContentString(); !ok {
-			return fmt.Errorf("content field must be a string for tool messages")
+			if _, ok := msg.ContentInputContents(); !ok {
+				return fmt.Errorf("content field must be a string or input content array for tool messages")
+			}
 		}
 		if msg.ToolCallID == "" {
 			return fmt.Errorf("toolCallId field is required for tool messages")

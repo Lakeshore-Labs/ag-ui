@@ -553,3 +553,47 @@ func TestMessageContentActivity(t *testing.T) {
 	_, ok = msg.ContentActivity()
 	assert.False(t, ok)
 }
+
+// TestMessageContentInputContents_ToolMessage verifies tool messages expose content parts like user messages do.
+func TestMessageContentInputContents_ToolMessage(t *testing.T) {
+	payload := []byte(`{
+		"id": "msg-1",
+		"role": "tool",
+		"toolCallId": "call-1",
+		"content": [
+			{"type": "text", "text": "shot"},
+			{"type": "image", "source": {"type": "data", "value": "AAAA", "mimeType": "image/png"}}
+		]
+	}`)
+
+	var msg Message
+	require.NoError(t, json.Unmarshal(payload, &msg))
+
+	want := []InputContent{
+		{Type: InputContentTypeText, Text: "shot"},
+		{Type: InputContentTypeImage, Source: &InputContentSource{
+			Type: InputContentSourceTypeData, Value: "AAAA", MimeType: "image/png",
+		}},
+	}
+	parts, ok := msg.ContentInputContents()
+	require.True(t, ok)
+	assert.Equal(t, want, parts)
+
+	msg.Content = want
+	parts, ok = msg.ContentInputContents()
+	require.True(t, ok)
+	assert.Equal(t, want, parts)
+
+	msg.Content = "plain"
+	_, ok = msg.ContentInputContents()
+	assert.False(t, ok)
+}
+
+// TestMessageContentInputContents_OtherRoles verifies content parts stay limited to user and tool messages.
+func TestMessageContentInputContents_OtherRoles(t *testing.T) {
+	for _, role := range []Role{RoleDeveloper, RoleSystem, RoleAssistant, RoleActivity, RoleReasoning} {
+		msg := Message{Role: role, Content: []InputContent{{Type: InputContentTypeText, Text: "hi"}}}
+		_, ok := msg.ContentInputContents()
+		assert.False(t, ok, string(role))
+	}
+}

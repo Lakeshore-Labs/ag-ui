@@ -31,9 +31,9 @@ func (m Message) ContentString() (string, bool) {
 	}
 }
 
-// ContentInputContents returns the content as []InputContent for user messages when the underlying value is a multimodal array.
+// ContentInputContents returns the content as []InputContent for user and tool messages when the underlying value is a multimodal array.
 func (m Message) ContentInputContents() ([]InputContent, bool) {
-	if m.Role != RoleUser {
+	if m.Role != RoleUser && m.Role != RoleTool {
 		return nil, false
 	}
 
